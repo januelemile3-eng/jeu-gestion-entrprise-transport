@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Transit Tycoon">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Global Transit Tycoon</title>
+<style>
+:root{--ink:#17243a;--muted:#718096;--bg:#f4f7fb;--card:#fff;--blue:#3867e8;--green:#18a66a;--amber:#e6a323;--red:#dc4d55;--line:#e7edf5;--shadow:0 7px 24px #223a5a0d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:94px}
+header{position:sticky;top:0;z-index:5;background:#f4f7fbee;backdrop-filter:blur(14px);padding:env(safe-area-inset-top) 16px 10px;border-bottom:1px solid #e8edf4}
+.brand{display:flex;align-items:center;justify-content:space-between;margin:5px 0 11px}.brand strong{font-size:18px;letter-spacing:-.4px}.day{font-size:12px;color:var(--muted);background:#fff;padding:6px 10px;border-radius:20px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.metric{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 7px;min-width:0}.metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}.metric b{font-size:12px;white-space:nowrap}
+main{max-width:620px;margin:auto;padding:16px}.page{display:none}.page.active{display:block}.heading{display:flex;justify-content:space-between;align-items:center;margin:3px 0 13px}.heading h1{font-size:23px;margin:0;letter-spacing:-.7px}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin:11px 0;box-shadow:var(--shadow)}.card h3{margin:0 0 10px;font-size:15px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted)}.small{font-size:12px}.big{font-size:22px;font-weight:750;letter-spacing:-.6px}.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#edf2ff;color:#315bd0;font-weight:650}.pill.green{background:#e8f8f0;color:#168452}.pill.amber{background:#fff5df;color:#a86b00}.pill.red{background:#ffebed;color:#c23d49}
+button{border:0;border-radius:12px;background:var(--blue);color:white;padding:11px 13px;font-weight:650;font-size:13px;cursor:pointer}button.secondary{background:#edf2fa;color:#30425f}button.ghost{background:transparent;color:var(--blue);padding:7px}button.danger{background:#ffedef;color:#bd3b48}button:disabled{opacity:.4}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.statbox{background:#f7f9fc;border-radius:13px;padding:11px}.statbox small{color:var(--muted);display:block;font-size:11px}.statbox b{display:block;font-size:18px;margin-top:3px}
+.contract{border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0}.contract h4{margin:0 0 5px;font-size:14px}.contract .details{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.tag{font-size:11px;color:#596b83;background:#f1f4f8;border-radius:8px;padding:5px 7px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:1}
+.progress{height:8px;border-radius:9px;background:#edf1f6;overflow:hidden;margin-top:7px}.progress span{display:block;height:100%;border-radius:9px;background:var(--green)}
+nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+nav button{background:transparent;color:#7a8799;padding:8px 3px;font-size:11px}nav button span{display:block;font-size:20px;margin-bottom:3px}nav button.active{color:var(--blue);background:#eef3ff}
+.loanbar{height:13px;border-radius:20px;background:linear-gradient(90deg,#19a96d 0 33%,#efb53d 33% 66%,#dc4d55 66%);position:relative;margin:15px 0 7px}.needle{position:absolute;top:-5px;width:3px;height:23px;background:#17243a;border:1px solid white;border-radius:3px;left:10%}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fbfcfe;color:var(--ink)}.field{margin:9px 0}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.notice{background:#eef4ff;color:#3559a8;border-radius:12px;padding:11px;font-size:12px;line-height:1.45;margin:10px 0}.empty{text-align:center;padding:24px;color:var(--muted);font-size:13px}
+footer{text-align:center;color:#9aa5b5;font-size:10px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><strong>🌍 GLOBAL TRANSIT TYCOON</strong><span class="day" id="day">JOUR 1</span></div>
+ <div class="hud">
+  <div class="metric"><small>TRÉSORERIE</small><b id="cash">50 000 €</b></div>
+  <div class="metric"><small>NET / JOUR</small><b id="net">+0 €</b></div>
+  <div class="metric"><small>RÉPUTATION</small><b id="rep">70 / 100</b></div>
+  <div class="metric"><small>MORAL</small><b id="moraleHud">80 %</b></div>
+ </div>
+</header>
+<main>
+<section class="page active" id="network">
+ <div class="heading"><div><h1>Mon réseau</h1><div class="sub">Développe ton empire logistique.</div></div><span class="pill green" id="status">En activité</span></div>
+ <div class="card"><div class="row"><div><div class="muted small">Valeur de l'entreprise</div><div class="big" id="companyValue">50 000 €</div></div><div style="font-size:30px">🏢</div></div><div class="grid2" style="margin-top:13px"><div class="statbox"><small>Véhicules possédés</small><b id="fleetCount">2</b></div><div class="statbox"><small>Contrats en cours</small><b id="activeCount">0</b></div></div></div>
+ <div class="card"><h3>🚛 Ta flotte</h3><div id="fleet"></div></div>
+ <div class="card"><h3>📈 Progression & infrastructures</h3><div id="unlock"></div></div>
+ <div class="card"><h3>⏩ Fin de journée</h3><p class="small muted">Les livraisons avancent, les contrats sont payés et les charges quotidiennes sont prélevées.</p><button style="width:100%" onclick="nextDay()">Terminer la journée →</button></div>
+</section>
+<section class="page" id="contracts">
+ <div class="heading"><div><h1>Contrats</h1><div class="sub">Choisis les missions les plus rentables.</div></div><button class="secondary" onclick="generateContract(true)">＋ Offre</button></div>
+ <div class="notice">Les contrats sont générés de façon irrégulière. Assigne un véhicule compatible ou sous-traite la mission pour éviter de bloquer ton réseau.</div>
+ <div id="contractList"></div>
+</section>
+<section class="page" id="finance">
+ <div class="heading"><div><h1>Finance & RH</h1><div class="sub">Garde ton entreprise saine et tes équipes motivées.</div></div></div>
+ <div class="card"><h3>💶 Situation financière</h3><div class="grid2"><div class="statbox"><small>Dette restante</small><b id="debt">0 €</b></div><div class="statbox"><small>Charges / jour</small><b id="costs">300 €</b></div></div><div class="loanbar"><i class="needle" id="needle"></i></div><div class="row small"><span style="color:#168452">Favorable</span><span style="color:#a86b00">Prudence</span><span style="color:#c23d49">Risque</span></div><p class="small muted" id="loanAdvice">Endettement faible : situation favorable.</p></div>
+ <div class="card"><h3>🏦 Emprunt bancaire</h3><div class="field"><label>Montant souhaité (€)</label><input id="loanAmount" type="number" min="1000" max="100000" step="1000" value="10000"></div><div class="row"><span class="small muted">Taux journalier simulé</span><b id="rate">0,05 %</b></div><button style="width:100%;margin-top:12px" onclick="takeLoan()">Demander un prêt</button><p class="small muted">Le remboursement quotidien est calculé sur 30 jours, intérêts inclus.</p></div>
+ <div class="card"><h3>👥 Ressources humaines</h3><div class="row"><span class="small muted">Moral des équipes</span><b id="morale">80 / 100</b></div><div class="progress"><span id="moraleBar" style="width:80%"></span></div><div class="row" style="margin-top:13px"><span class="small muted">Productivité</span><b id="productivity">100 %</b></div><div class="row" style="margin-top:13px"><span>Employés</span><b id="employees">2</b></div><div class="row" style="margin-top:13px"><span>Salaire quotidien / employé</span><b id="salary">150 €</b></div><div class="actions" style="margin-top:13px"><button class="secondary" onclick="changeSalary(-10)">Salaire −10 %</button><button class="secondary" onclick="changeSalary(10)">Salaire +10 %</button></div><div class="actions" style="margin-top:8px"><button class="secondary" onclick="hire(-1)">− Licencier</button><button class="secondary" onclick="hire(1)">＋ Embaucher</button></div></div>
+ <div class="card"><h3>💾 Sauvegarde de la partie</h3><p class="small muted">Exporte un fichier de sauvegarde et conserve-le dans Fichiers ou iCloud Drive. Tu pourras le réimporter sur un autre iPhone.</p><div class="actions"><button onclick="exportSave()">Exporter</button><button class="secondary" onclick="document.getElementById('importFile').click()">Importer</button></div><input id="importFile" type="file" accept="application/json" style="display:none" onchange="importSave(event)"></div>
+</section>
+<footer>GLOBAL TRANSIT TYCOON · Version prototype 0.1 · Sauvegarde locale</footer>
+</main>
+<nav><button class="active" data-tab="network" onclick="tab('network',this)"><span>🗺️</span>Réseau</button><button data-tab="contracts" onclick="tab('contracts',this)"><span>📦</span>Contrats</button><button data-tab="finance" onclick="tab('finance',this)"><span>💶</span>Finance & RH</button></nav>
+<script>
+const defaults={day:1,cash:50000,reputation:70,fleet:{truck:2,train:0,ship:0,plane:0},hr:{employees:2,salary:150,morale:80},loan:{debt:0,dailyPayment:0,interestRate:.0005,days:0},contracts:[],nextId:1,history:[]};
+let S=load();
+const kinds={truck:{name:"Camion",emoji:"🚛",cap:10,cost:12000,km:1.8,speed:1,unlock:1},train:{name:"Train",emoji:"🚆",cap:60,cost:90000,km:.7,speed:.7,unlock:2},ship:{name:"Bateau",emoji:"🚢",cap:180,cost:180000,km:.35,speed:.45,unlock:3},plane:{name:"Avion",emoji:"✈️",cap:35,cost:260000,km:5,speed:2.2,unlock:4}};
+function load(){try{let x=JSON.parse(localStorage.getItem("gtt-save")||"{}");return {...structuredClone(defaults),...x,fleet:{...defaults.fleet,...x.fleet},hr:{...defaults.hr,...x.hr},loan:{...defaults.loan,...x.loan}}}catch(e){return structuredClone(defaults)}}
+function save(){localStorage.setItem("gtt-save",JSON.stringify(S))}
+function money(n){return Math.round(n).toLocaleString("fr-FR")+" €"}
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function tier(){return S.day>=25?4:S.day>=15?3:S.day>=7?2:1}
+function totalFleet(){return Object.values(S.fleet).reduce((a,b)=>a+b,0)}
+function productivity(){return Math.max(.45,Math.min(1.15,.45+S.hr.morale*.007))}
+function dailyCosts(){return S.hr.employees*S.hr.salary+totalFleet()*35+S.loan.dailyPayment}
+function netDaily(){return S.contracts.filter(c=>c.status==="active").reduce((a,c)=>a+(c.reward-c.cost)/Math.max(1,c.remaining),0)-dailyCosts()}
+function render(){
+ document.getElementById("day").textContent="JOUR "+S.day;document.getElementById("cash").textContent=money(S.cash);document.getElementById("net").textContent=(netDaily()>=0?"+":"")+money(netDaily());document.getElementById("rep").textContent=S.reputation+" / 100";document.getElementById("moraleHud").textContent=S.hr.morale+" %";
+ document.getElementById("companyValue").textContent=money(S.cash+Object.entries(S.fleet).reduce((a,[k,v])=>a+v*kinds[k].cost*.65,0)-S.loan.debt);
+ document.getElementById("fleetCount").textContent=totalFleet();document.getElementById("activeCount").textContent=S.contracts.filter(c=>c.status==="active").length;
+ document.getElementById("fleet").innerHTML=Object.entries(kinds).map(([k,v])=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${v.emoji} ${v.name}</b><div class="small muted">${v.cap} unités · ${v.speed}× vitesse · ${money(v.km)}/unité</div></div><div style="text-align:right"><b>${S.fleet[k]}</b><div>${tier()>=v.unlock?`<button class="ghost" onclick="buy('${k}')">Acheter</button>`:'<span class="small muted">Verrouillé</span>'}</div></div></div>`).join("");
+ document.getElementById("unlock").innerHTML=[2,3,4].map(t=>`<div class="row" style="padding:7px 0"><span>${["","🚛","🚆","🚢","✈️"][t]} Palier ${t} · ${["","Camion","Train","Bateau","Avion"][t]}</span><span class="pill ${tier()>=t?'green':'amber'}">${tier()>=t?'Débloqué':`Jour ${[0,1,7,15,25][t]}`}</span></div>`).join("");
+ document.getElementById("contractList").innerHTML=S.contracts.length?S.contracts.map(c=>`<div class="contract"><div class="row"><h4>${kinds[c.type].emoji} ${c.destination}</h4><span class="pill ${c.status==='active'?'green':c.status==='done'?'green':c.status==='late'?'red':'amber'}">${c.status==='active'?'En cours':c.status==='done'?'Livré':c.status==='late'?'En retard':'À assigner'}</span></div><div class="small muted">${c.qty} unités · échéance J${c.deadline} · ${c.remaining||0} jour(s) restant(s)</div><div class="details"><span class="tag">Paiement ${money(c.reward)}</span><span class="tag">Pénalité ${money(c.penalty)}</span><span class="tag">${kinds[c.type].name}</span></div>${c.status==='open'?`<div class="actions"><button onclick="assign(${c.id},false)">Assigner ma flotte</button><button class="secondary" onclick="assign(${c.id},true)">Sous-traiter</button></div>`:''}</div>`).join(""):'<div class="empty">Aucun contrat pour le moment. Clique sur « Offre » pour en générer un.</div>';
+ document.getElementById("debt").textContent=money(S.loan.debt);document.getElementById("costs").textContent=money(dailyCosts());document.getElementById("rate").textContent=(S.loan.interestRate*100).toFixed(2).replace(".",",")+" %";
+ let risk=S.loan.debt===0?8:Math.min(100,S.loan.debt/Math.max(1,S.cash+S.loan.debt)*100+S.loan.interestRate*90000);document.getElementById("needle").style.left=risk+"%";let zone=risk<33?"Favorable":risk<66?"Prudence":"Risque";document.getElementById("loanAdvice").textContent=zone==="Favorable"?"Endettement faible : situation favorable.":zone==="Prudence"?"Surveille les remboursements et conserve une réserve de trésorerie.":"Risque élevé : évite les nouveaux emprunts et améliore ton cash-flow.";
+ document.getElementById("morale").textContent=S.hr.morale+" / 100";document.getElementById("moraleBar").style.width=S.hr.morale+"%";document.getElementById("productivity").textContent=Math.round(productivity()*100)+" %";document.getElementById("employees").textContent=S.hr.employees;document.getElementById("salary").textContent=money(S.hr.salary);
+ document.getElementById("status").textContent=S.cash<0?"En difficulté":"En activité";save();
+}
+function tab(id,el){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===el));}
+function generateContract(manual=false){if(S.contracts.filter(c=>c.status==="open"||c.status==="active").length>=7){alert("Tu as déjà beaucoup de contrats en cours.");return}let types=Object.keys(kinds).filter(k=>kinds[k].unlock<=tier());let type=types[rand(0,types.length-1)],qty=rand(5,kinds[type].cap*2),distance=rand(1,5),deadline=rand(2,6),reward=Math.round(qty*distance*kinds[type].km*rand(28,48));S.contracts.push({id:S.nextId++,type,emoji:kinds[type].emoji,destination:["Lyon","Paris","Marseille","Milan","Barcelone","Rotterdam","Berlin"][rand(0,6)],qty,deadline:S.day+deadline,reward,penalty:Math.round(reward*.25),remaining:0,status:"open",cost:0,progress:0});render();if(manual)alert("Nouvelle offre de fret reçue !");}
+function assign(id,sub){let c=S.contracts.find(x=>x.id===id);if(!c||c.status!=="open")return;let k=c.type,available=S.fleet[k];if(!sub&&available<1){alert("Tu ne possèdes pas encore ce type de véhicule. Essaie la sous-traitance ou développe ta flotte.");return}let cap=kinds[k].cap,days=Math.max(1,Math.ceil(c.qty/(cap*(sub?1:available)*productivity()*kinds[k].speed)));if(!sub&&c.qty>cap*available*2){alert("Capacité insuffisante pour ce contrat. Sous-traite-le ou augmente ta flotte.");return}c.status="active";c.remaining=days;c.cost=sub?Math.round(c.reward*.38):Math.round(c.qty*2.5+days*available*60);c.reward=sub?Math.round(c.reward*.62):c.reward;c.sub=sub;c.vehicleCount=sub?0:available;render();}
+function nextDay(){S.day++;let revenue=0,penalties=0;S.contracts.forEach(c=>{if(c.status!=="active")return;c.remaining--;if(c.remaining<=0){let late=S.day>c.deadline;if(late){penalties+=c.penalty;S.reputation=Math.max(0,S.reputation-5);c.status="late"}else{revenue+=c.reward-c.cost;S.reputation=Math.min(100,S.reputation+2);c.status="done"}}});let costs=dailyCosts();S.cash+=revenue-penalties-costs;let moodDelta=S.hr.salary>=150?1:-2;if(S.hr.morale<40){moodDelta-=2;S.reputation=Math.max(0,S.reputation-1)}S.hr.morale=Math.max(0,Math.min(100,S.hr.morale+moodDelta));if(S.loan.debt>0){S.loan.debt=Math.max(0,S.loan.debt-S.loan.dailyPayment*.75);S.loan.days=Math.max(0,S.loan.days-1);if(S.loan.days===0)S.loan.dailyPayment=0}if(Math.random()<.58)generateContract();S.history.push({day:S.day,revenue,costs,penalties});render();alert(`Journée ${S.day} terminée\nRecettes nettes contrats : ${money(revenue)}\nPénalités : ${money(penalties)}\nCharges : ${money(costs)}\nTrésorerie : ${money(S.cash)}`);}
+function buy(k){let v=kinds[k];if(S.cash<v.cost){alert("Trésorerie insuffisante.");return}if(!confirm(`Acheter ${v.name} pour ${money(v.cost)} ?`))return;S.cash-=v.cost;S.fleet[k]++;render();}
+function changeSalary(p){S.hr.salary=Math.max(75,Math.round(S.hr.salary*(1+p/100)));S.hr.morale=Math.max(0,Math.min(100,S.hr.morale+(p>0?5:-7)));render();}
+function hire(n){if(n<0&&S.hr.employees<=1){alert("Il faut conserver au moins un employé.");return}if(n>0&&S.cash<1000){alert("Il faut 1 000 € de trésorerie pour recruter.");return}S.hr.employees+=n;if(n>0)S.cash-=1000;else S.hr.morale=Math.max(0,S.hr.morale-5);render();}
+function takeLoan(){let amount=Math.max(0,Math.min(100000,Number(document.getElementById("loanAmount").value)||0));if(amount<1000){alert("Montant minimum : 1 000 €.");return}if(S.loan.debt>0){alert("Rembourse d'abord ton prêt actuel.");return}S.cash+=amount;S.loan.debt=amount*1.08;S.loan.dailyPayment=S.loan.debt/30;S.loan.days=30;render();alert("Prêt accordé. Remboursement quotidien activé.");}
+function exportSave(){let blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="global-transit-tycoon-sauvegarde.json";a.click();URL.revokeObjectURL(a.href);}
+function importSave(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.fleet||!x.hr||typeof x.day!=="number")throw Error();S={...structuredClone(defaults),...x,fleet:{...defaults.fleet,...x.fleet},hr:{...defaults.hr,...x.hr},loan:{...defaults.loan,...x.loan}};render();alert("Sauvegarde importée !")}catch(err){alert("Fichier de sauvegarde invalide.")}};r.readAsText(f);e.target.value="";}
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+if(!S.contracts.length){generateContract();generateContract()}render();
+</script>
+</body></html>
