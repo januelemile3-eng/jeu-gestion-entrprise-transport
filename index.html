@@ -59,11 +59,10 @@ function load(){
   const old={...defaults.loan,...(x.loan||{})};
   s.loan={...old,tranches:Array.isArray(old.tranches)?old.tranches.map(t=>({debt:Math.max(0,Number(t.debt)||0),rate:Math.max(.03,Math.min(.18,Number(t.rate)||old.interestRate||.055)),dailyPayment:Math.max(0,Number(t.dailyPayment)||0),daysRemaining:Math.max(0,Math.floor(Number(t.daysRemaining)||0))})):[]};
   if(!s.loan.tranches.length&&Number(old.debt)>0)s.loan.tranches=[{debt:Number(old.debt),rate:Math.max(.03,Math.min(.18,Number(old.interestRate)||.055)),dailyPayment:Math.max(0,Number(old.dailyPayment)||0),daysRemaining:Math.max(1,Math.floor(Number(old.days)||365))}];
-  syncLoan(s.loan);
-  s.contracts=s.contracts.filter(c=>c&&["truck","train","ship","plane"].includes(c.type)&&["open","active","done","late"].includes(c.status));
-  return s;
+  syncLoan(s.loan);s.contracts=s.contracts.filter(c=>c&&["truck","train","ship","plane"].includes(c.type)&&["open","active","done","late"].includes(c.status));return s;
  }catch(e){return structuredClone(defaults)}
-}function money(n){return Math.round(n).toLocaleString("fr-FR")+" €"}
+}function save(){try{localStorage.setItem("gtt-save",JSON.stringify(S))}catch(e){console.warn("Sauvegarde locale indisponible",e)}}
+function money(n){return Math.round(n).toLocaleString("fr-FR")+" €"}
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function tier(){return S.day>=25?4:S.day>=15?3:S.day>=7?2:1}
 function totalFleet(){return Object.values(S.fleet).reduce((a,b)=>a+b,0)}
@@ -72,7 +71,19 @@ function dailyCosts(){
  const fleetCost=Object.entries(kinds).reduce((a,[k,v])=>a+(S.fleet[k]||0)*v.maintenance,0);
  const loanCost=(S.loan.tranches||[]).reduce((a,t)=>a+(t.daysRemaining<=1?t.debt+t.debt*t.rate/365:t.dailyPayment),0);
  return S.hr.employees*S.hr.salary+fleetCost+loanCost;
-}function tab(id,el){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===el));}
+}function netDaily(){const a=S.longContracts.filter(c=>c.status==="active").reduce((n,c)=>n+c.dailyRevenue-c.dailyCost,0);const b=S.contracts.filter(c=>c.status==="active").reduce((n,c)=>n+((c.revenue??c.reward)-(c.cost||0))/Math.max(1,c.remaining),0);return a+b-dailyCosts()}function render(){
+ document.getElementById("day").textContent="JOUR "+S.day;document.getElementById("cash").textContent=money(S.cash);document.getElementById("net").textContent=(netDaily()>=0?"+":"")+money(netDaily());document.getElementById("rep").textContent=S.reputation+" / 100";document.getElementById("moraleHud").textContent=S.hr.morale+" %";
+ document.getElementById("companyValue").textContent=money(companyValuation().equity);document.getElementById("companyValueFinance").textContent=money(companyValuation().equity);document.getElementById("valuationBreakdown").innerHTML=valuationBreakdown();
+ document.getElementById("fleetCount").textContent=totalFleet();document.getElementById("activeCount").textContent=S.contracts.filter(c=>c.status==="active").length;
+ document.getElementById("fleet").innerHTML=Object.entries(kinds).map(([k,v])=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${icon(v.icon)} ${v.name}</b><div class="small muted">${v.cap} unités · ${v.speed}× vitesse · ${money(v.km)}/unité</div></div><div style="text-align:right"><b>${S.fleet[k]}</b><div>${tier()>=v.unlock?`<button class="ghost" onclick="buy('${k}')">Acheter</button>`:'<span class="small muted">Verrouillé</span>'}</div></div></div>`).join("");
+ document.getElementById("unlock").innerHTML=[2,3,4].map(t=>`<div class="row" style="padding:7px 0"><span>${icon(["","truck","train","ship","plane"][t])} Palier ${t} · ${["","Camion","Train","Bateau","Avion"][t]}</span><span class="pill ${tier()>=t?'green':'amber'}">${tier()>=t?'Débloqué':`Jour ${[0,1,7,15,25][t]}`}</span></div>`).join("");
+ document.getElementById("contractList").innerHTML=S.contracts.length?S.contracts.map(c=>`<div class="contract"><div class="row"><h4>${icon(kinds[c.type].icon)} ${c.destination}</h4><span class="pill ${c.status==='active'?'green':c.status==='done'?'green':c.status==='late'?'red':'amber'}">${c.status==='active'?'En cours':c.status==='done'?'Livré':c.status==='late'?'En retard':'À assigner'}</span></div><div class="small muted">${c.qty} unités · ${c.distance||"—"} km · ${c.cargo||"Fret général"} · ${c.urgency||"Standard"} · échéance J${c.deadline} · ${c.remaining||0} jour(s) restant(s)</div><div class="details"><span class="tag">Paiement ${money(c.reward)}</span><span class="tag">Pénalité ${money(c.penalty)}</span><span class="tag">${kinds[c.type].name}</span></div>${c.status==='open'?`${profitMarkup(c)}<div class="actions"><button onclick="assign(${c.id},false)">Assigner ma flotte</button><button class="secondary" onclick="assign(${c.id},true)">Sous-traiter</button></div>`:''}</div>`).join(""):'<div class="empty">Aucun contrat pour le moment. Clique sur « Offre » pour en générer un.</div>';
+ document.getElementById("debt").textContent=money(S.loan.debt);document.getElementById("loanAmount").max=Math.max(1000,creditLimit()-S.loan.debt);document.getElementById("costs").textContent=money(dailyCosts());document.getElementById("rate").textContent="3,00 % / an";document.getElementById("loanPayment").textContent=money(S.loan.dailyPayment||0);document.getElementById("loanDays").textContent=(S.loan.days||0)+" jours";document.getElementById("rate").textContent=(S.loan.interestRate*100).toFixed(2).replace(".",",")+" %";
+ let equity=Math.max(1,companyValuation().equity);let risk=S.loan.debt===0?8:Math.min(100,S.loan.debt/Math.max(1,equity+S.loan.debt)*100+S.loan.interestRate*120);document.getElementById("needle").style.left=risk+"%";let zone=risk<33?"Favorable":risk<66?"Prudence":"Risque";document.getElementById("loanAdvice").textContent=(zone==="Favorable"?"Endettement faible : situation favorable.":zone==="Prudence"?"Surveille les remboursements et conserve une réserve de trésorerie.":"Risque élevé : évite les nouveaux emprunts et améliore ton cash-flow.")+" Crédit disponible : "+money(Math.max(0,creditLimit()-S.loan.debt))+".";
+ document.getElementById("morale").textContent=S.hr.morale+" / 100";document.getElementById("moraleBar").style.width=S.hr.morale+"%";document.getElementById("productivity").textContent=Math.round(productivity()*100)+" %";document.getElementById("employees").textContent=S.hr.employees;document.getElementById("salary").textContent=money(S.hr.salary);document.getElementById("salaryRange").value=S.hr.salary;document.getElementById("salaryRangeLabel").textContent=money(S.hr.salary)+" / jour";document.getElementById("operators").textContent=S.hr.operators||0;document.getElementById("recruiters").textContent=S.hr.recruiters||0;document.getElementById("automationToggle").textContent=S.hr.automation?"Activée":"Désactivée";document.getElementById("recruitingToggle").textContent=S.hr.recruiting?"Recrutement actif":"Recrutement en pause";document.getElementById("payroll").textContent=money(S.hr.employees*S.hr.salary);document.getElementById("automationStatus").textContent=S.hr.automation?"Les agents prennent en charge automatiquement les missions ponctuelles rentables.":"Les missions restent à gérer manuellement.";document.getElementById("recruitmentStatus").textContent=S.hr.recruiting?"Chaque responsable RH recrute environ un agent tous les 4 jours. Chaque nouvel agent augmente les salaires quotidiens.":"Les embauches automatiques sont suspendues. Les salariés actuels restent rémunérés.";document.getElementById("pendingRecruitment").innerHTML=S.hr.pendingRecruitment?`<div class="notice">${S.hr.pendingRecruitment} recrutement(s) en attente : trésorerie insuffisante.</div><div class="actions"><button onclick="fundPendingRecruitment()">Financer les recrutements</button><button class="secondary" onclick="skipPendingRecruitment()">Ne pas recruter</button></div>`:"";renderLongContracts();renderNegotiation();
+ document.getElementById("status").textContent=S.cash<0?"En difficulté":"En activité";save();
+}
+function tab(id,el){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===el));}
 
 function companyValuation(){const fleetValue=Object.entries(S.fleet).reduce((a,[k,v])=>a+v*kinds[k].cost*.62,0);const signedValue=S.longContracts.filter(c=>c.status==="active").reduce((a,c)=>a+Math.max(0,(c.dailyRevenue-c.dailyCost)*c.remaining)*.45,0);const goodwill=Math.max(0,S.reputation-40)*500,assets=S.cash+fleetValue+signedValue+goodwill;return {cash:S.cash,fleetValue,signedValue,goodwill,debt:S.loan.debt,assets,equity:assets-S.loan.debt}}function valuationBreakdown(){let v=companyValuation();return "Trésorerie "+money(v.cash)+" · Flotte "+money(v.fleetValue)+" · Contrats signés "+money(v.signedValue)+" · Réputation & clientèle "+money(v.goodwill)+" · Dettes −"+money(v.debt)+"."}
 function ensureFunds(cost,label){if(S.cash>=cost)return true;alert(label+" : trésorerie insuffisante. Il manque "+money(cost-S.cash)+". Consulte Finance & RH pour étudier un emprunt.");return false}function toggleRecruiting(){S.hr.recruiting=!S.hr.recruiting;render()}
@@ -90,7 +101,26 @@ function accrueLoan(){
   t.debt=Math.max(0,t.debt-Math.max(0,payment-interest));t.daysRemaining=Math.max(0,t.daysRemaining-1);
  }
  syncLoan();
-}function profitMarkup(c){const own=estimateContract(c,false),outs=estimateContract(c,true);return '<div class="details"><span class="tag">Recette flotte '+money(own.revenue)+'</span><span class="tag">Coût variable '+money(own.cost)+'</span><span class="tag">Bénéfice net '+money(own.profit)+'</span></div><div class="small muted">Flotte : '+own.vehicles+' véhicule(s) requis · '+own.days+' jour(s). Sous-traitance : '+money(outs.revenue)+' − '+money(outs.cost)+' = '+money(outs.profit)+' net.</div>'}
+}function generateContract(manual=false){
+ if(S.contracts.filter(c=>c.status==="open"||c.status==="active").length>=7){if(manual)alert("Limite atteinte : termine des missions avant d'en recevoir une autre.");return false}
+ if(manual){if(S.lastManualOfferDay===S.day){alert("Une demande commerciale a déjà été faite aujourd'hui.");return false}if(S.cash<350){alert("La prospection coûte 350 €. Trésorerie insuffisante.");return false}S.cash-=350;S.lastManualOfferDay=S.day}
+ const types=Object.keys(kinds).filter(k=>kinds[k].unlock<=tier()),type=types[rand(0,types.length-1)],v=kinds[type];
+ const qty=rand(Math.max(4,Math.floor(v.cap*.55)),v.cap*3),distance=rand(120,1800);
+ const cargo=[{name:"Marchandises générales",factor:1},{name:"Produits fragiles",factor:1.22},{name:"Fret industriel",factor:1.12},{name:"Denrées périssables",factor:1.18},{name:"Matériel standard",factor:.94}][rand(0,4)];
+ const urgency=[{name:"Standard",factor:1,days:6},{name:"Prioritaire",factor:1.22,days:4},{name:"Express",factor:1.48,days:3}][rand(0,2)];
+ const reward=Math.max(250,Math.round(qty*distance*v.marketRate*cargo.factor*urgency.factor*(.9+Math.random()*.22)));
+ const deadline=S.day+Math.max(2,Math.round(distance/(type==="plane"?850:type==="train"?240:type==="ship"?170:420))+urgency.days);
+ const destinations=["Lyon","Paris","Marseille","Milan","Barcelone","Rotterdam","Berlin","Bruxelles","Genève","Francfort","Amsterdam","Turin"];
+ S.contracts.push({id:S.nextId++,type,destination:destinations[rand(0,destinations.length-1)],cargo:cargo.name,urgency:urgency.name,qty,distance,deadline,reward,penalty:Math.round(reward*.22),remaining:0,status:"open",cost:0,revenue:reward,vehicleCount:0,progress:0});
+ render();if(manual)alert("Nouvelle offre reçue. Frais de prospection : 350 €.");return true;
+}function estimateContract(c,sub){
+ const v=kinds[c.type],distance=Math.max(80,Number(c.distance)||500),qty=Math.max(1,Number(c.qty)||1),daysAvailable=Math.max(1,(Number(c.deadline)||S.day+3)-S.day),available=availableFleet(c.type);
+ const perVehicle=Math.max(1,v.cap*productivity()*v.speed),vehicles=Math.max(1,Math.ceil(qty/(perVehicle*daysAvailable)));
+ const days=Math.max(1,Math.ceil(qty/(perVehicle*Math.max(1,vehicles))));
+ const ownCost=Math.round(qty*distance*v.kmCost+qty*3+vehicles*45),revenue=Math.max(0,Math.round(c.reward)),cost=sub?Math.round(revenue*.82):ownCost;
+ return {revenue,cost,profit:revenue-cost,days,vehicles,available};
+}
+function profitMarkup(c){const own=estimateContract(c,false),outs=estimateContract(c,true);return '<div class="details"><span class="tag">Recette flotte '+money(own.revenue)+'</span><span class="tag">Coût variable '+money(own.cost)+'</span><span class="tag">Bénéfice net '+money(own.profit)+'</span></div><div class="small muted">Flotte : '+own.vehicles+' véhicule(s) requis · '+own.days+' jour(s). Sous-traitance : '+money(outs.revenue)+' − '+money(outs.cost)+' = '+money(outs.profit)+' net.</div>'}
 function activeShortReservations(k,exceptId){return S.contracts.filter(c=>c.status==="active"&&!c.sub&&c.type===k&&c.id!==exceptId).reduce((a,c)=>a+Math.max(1,Number(c.vehicleCount)||1),0)}
 function availableFleet(k){const long=S.longContracts.filter(c=>c.status==="active"&&c.vehicleType===k).reduce((a,c)=>a+c.vehicles,0);return Math.max(0,(S.fleet[k]||0)-long-activeShortReservations(k))}function assign(id,sub){
  const c=S.contracts.find(x=>x.id===id);if(!c||c.status!=="open")return;
@@ -113,7 +143,6 @@ function availableFleet(k){const long=S.longContracts.filter(c=>c.status==="acti
 function setSalary(v){S.hr.salary=Math.max(75,Math.min(450,Number(v)));document.getElementById("salaryRangeLabel").textContent=money(S.hr.salary)+" / jour";render()}
 function hire(n){if(n<0&&S.hr.employees<=1){alert("Il faut conserver au moins un employé.");return}if(n>0&&!ensureFunds(1000,"Recrutement d’un salarié"))return;S.hr.employees+=n;if(n>0)S.cash-=1000;else{S.hr.morale=Math.max(0,S.hr.morale-5);if(S.hr.operators+S.hr.recruiters>S.hr.employees)S.hr.operators=Math.max(0,S.hr.employees-S.hr.recruiters)}render()}
 function creditLimit(){const equity=Math.max(0,companyValuation().equity),operating=Math.max(0,netDaily());return Math.max(10000,Math.min(2000000,Math.round(equity*1.6+operating*120)))}
-function creditLimit(){const equity=Math.max(0,companyValuation().equity),operating=Math.max(0,netDaily());return Math.max(10000,Math.min(2000000,Math.round(equity*1.6+operating*120)))}
 function takeLoan(){
  const amount=Math.floor(Number(document.getElementById("loanAmount").value)||0),limit=creditLimit(),available=Math.max(0,limit-S.loan.debt);
  if(amount<1000){alert("Montant minimum : 1 000 €.");return}
@@ -122,7 +151,13 @@ function takeLoan(){
  const payment=amount*dailyRate/(1-Math.pow(1+dailyRate,-term));
  if(!confirm("Confirmer un nouvel emprunt de "+money(amount)+" ?\nTaux annuel estimé : "+(rate*100).toFixed(1).replace(".",",")+" %\nDurée : 365 jours\nÉchéance quotidienne : "+money(payment)+"\nDette totale après prêt : "+money(S.loan.debt+amount)))return;
  S.loan.tranches.push({debt:amount,rate,dailyPayment:payment,daysRemaining:term});syncLoan();S.cash+=amount;render();alert("Prêt ajouté avec son propre échéancier. Plusieurs emprunts sont possibles dans la limite de crédit.");
-}function renderLongContracts(){
+}function signLongContract(){
+ const n=S.negotiation;if(!n||!n.accepted)return;const available=availableFleet(n.vehicleType);
+ if(n.vehicles>available){alert("Flotte insuffisante : "+available+" véhicule(s) disponible(s).");return}if(n.price<=n.dailyCost){alert("Ce partenariat n'est pas rentable. Refus de signature.");return}
+ S.longContracts.push({id:S.nextId++,company:n.company,vehicleType:n.vehicleType,vehicles:n.vehicles,duration:n.duration,remaining:n.duration,dailyRevenue:n.price,dailyCost:n.dailyCost,status:"active",signedDay:S.day});
+ S.negotiation=null;S.reputation=Math.min(100,S.reputation+2);render();alert("Partenariat signé : "+n.vehicles+" véhicule(s) réservés pendant "+n.duration+" jours.");
+}function cancelNegotiation(){S.negotiation=null;render()}
+function renderLongContracts(){
  const el=document.getElementById("longContracts");if(!el)return;
  el.innerHTML=S.longContracts.length?S.longContracts.map(c=>'<div class="contract"><div class="row"><h4>'+c.company+'</h4><span class="pill '+(c.status==="active"?"green":"amber")+'">'+(c.status==="active"?"Signé · actif":"Terminé")+'</span></div><div class="details"><span class="tag">'+c.vehicles+' '+kinds[c.vehicleType].name+' réservé(s)</span><span class="tag">'+c.remaining+' jours restants</span><span class="tag">'+money(c.dailyRevenue)+' / jour</span><span class="tag">Marge '+money(c.dailyRevenue-c.dailyCost)+' / jour</span></div><div class="small muted">Engagement de '+c.duration+' jours · revenu régulier · flotte immobilisée.</div></div>').join(""):'<div class="empty">Aucun partenariat signé. Lance une négociation pour obtenir un revenu régulier.</div>';
 }
