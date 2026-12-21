@@ -248,9 +248,8 @@ function importSave(e){
 }function showInfo(t){document.getElementById("infoText").textContent=t;document.getElementById("infoModal").classList.add("open")}function closeInfo(){document.getElementById("infoModal").classList.remove("open")}function installInfo(){const tips=["La valeur estimée combine trésorerie, flotte, contrats signés, réputation et dettes.","Les véhicules réservés par un partenariat ne sont plus disponibles pour les missions ponctuelles.","Les offres entrantes expirent après quelques jours : négocie avant la date limite.","Le coût d’exploitation comprend équipage, entretien et énergie.","Le net par jour estime les revenus réguliers moins les charges quotidiennes.","Le moral influence la productivité et peut affecter la réputation."];document.querySelectorAll(".card h3,.heading h1").forEach((h,i)=>{if(h.querySelector(".info-btn"))return;const b=document.createElement("button");b.className="info-btn";b.type="button";b.textContent="i";b.onclick=()=>showInfo(tips[i%tips.length]);h.appendChild(b)})}
 
 function updateGameOrientation(){
- const vv=window.visualViewport;
- const width=Math.max(window.innerWidth||0,vv?vv.width:0);
- const height=Math.max(window.innerHeight||0,vv?vv.height:0);
+ const width=window.innerWidth||document.documentElement.clientWidth||0;
+ const height=window.innerHeight||document.documentElement.clientHeight||0;
  const screenType=window.screen&&window.screen.orientation&&window.screen.orientation.type||"";
  const legacy=typeof window.orientation==="number"?window.orientation:null;
  const landscape=screenType.startsWith("landscape")||(legacy===90||legacy===-90)||(width>height);
@@ -259,8 +258,9 @@ function updateGameOrientation(){
 }
 updateGameOrientation();
 window.addEventListener("resize",updateGameOrientation,{passive:true});
-window.addEventListener("orientationchange",()=>setTimeout(updateGameOrientation,120),{passive:true});
-if(window.visualViewport)window.visualViewport.addEventListener("resize",updateGameOrientation,{passive:true});
+window.addEventListener("orientationchange",()=>{updateGameOrientation();requestAnimationFrame(updateGameOrientation);},{passive:true});
+window.addEventListener("pageshow",()=>requestAnimationFrame(updateGameOrientation),{passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)requestAnimationFrame(updateGameOrientation);});
 if(window.screen&&window.screen.orientation&&window.screen.orientation.addEventListener)window.screen.orientation.addEventListener("change",updateGameOrientation);
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
